@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  # =========================================================================
+  # 1. MySQL 8 Database Service
+  # =========================================================================
+  mysql:
+    image: mysql:8.0
+    container_name: payment-gateway-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-Payment_Gateway}
+      MYSQL_USER: ${DB_USER:-gateway_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-gateway_pass123}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - payment-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p${DB_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # =========================================================================
+  # 2. Spring Boot 3 Backend API Service
+  # =========================================================================
+  backend:
+    build:
+      context: ./demo
+      dockerfile: Dockerfile
+    container_name: payment-gateway-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-Payment_Gateway}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_OPEN_IN_VIEW: "false"
+      JWT_SECRET: ${JWT_SECRET:-MyVerySecureSecretKeyForPaymentGatewayProject12345678901234567890}
+      JWT_EXPIRATION: "86400000"
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    networks:
+      - payment-network
+
+  # =========================================================================
+  # 3. React 19 Frontend Dashboard Service
+  # =========================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: payment-gateway-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    networks:
+      - payment-network
+
+# =========================================================================
+# Volumes & Networks
+# =========================================================================
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  payment-network:
+    driver: bridge

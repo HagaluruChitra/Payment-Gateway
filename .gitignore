@@ -1,0 +1,35 @@
+# Java / Maven
+/target/
+**/target/
+*.class
+*.log
+*.jks
+*.keystore
+
+# Maven wrapper
+/.mvn/wrapper/maven-wrapper.jar
+
+# IntelliJ
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Node / frontend
+node_modules/
+/dist/
+**/dist/
+/build/
+.env
+.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Other
+*.swp
